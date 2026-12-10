@@ -1,41 +1,54 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`): publish and delete a post.
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// `fields` arrive resolved by the core (variables substituted, defaults
+// applied). Throwing fails this action only; the scene logs it and goes on,
+// so the outputs let the scene author branch on the result.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { hasCredentials } from './config.js';
+import { createXClient, downloadImage, postUrl } from './x.js';
+import { state } from './state.js';
 
 const logger = createLogger({ name: 'scenes' });
 
+function requireCredentials(config) {
+  if (!hasCredentials(config)) {
+    throw new Error('X credentials are not configured: fill them in the integration settings.');
+  }
+}
+
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  async publish_post(gladys, { fields, config, fetchImpl }) {
+    requireCredentials(config);
+    const text = String(fields.text ?? '').trim();
+    if (!text) {
+      throw new Error('The text of the post is empty.');
+    }
+    const client = createXClient(config, { fetchImpl });
+    const mediaIds = [];
+    if (fields.image_url) {
+      const image = await downloadImage(String(fields.image_url).trim(), { fetchImpl });
+      mediaIds.push(await client.uploadImage(image));
+    }
+    const { id } = await client.createPost({ text, mediaIds });
+    state.lastPost = { id, at: new Date().toISOString() };
+    logger.info(`Scene action publish_post -> post ${id}`);
+    return { post_id: id, post_url: postUrl(id) };
+  },
+
+  async delete_post(gladys, { fields, config, fetchImpl }) {
+    requireCredentials(config);
+    const id = String(fields.post_id ?? '').trim();
+    if (!/^\d+$/.test(id)) {
+      throw new Error('The post id must be a number.');
+    }
+    const deleted = await createXClient(config, { fetchImpl }).deletePost(id);
+    if (deleted && state.lastPost?.id === id) {
+      state.lastPost = null;
+    }
+    logger.info(`Scene action delete_post -> ${id}: ${deleted}`);
+    return { deleted };
   },
 };

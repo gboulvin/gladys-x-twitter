@@ -2,11 +2,9 @@
 
 Publish X posts from scenes (text and images)
 
-_Intégration X (Twitter) pour Gladys Assistant._
+Posts to X from Gladys scenes with your own X developer app (cloud, OAuth 1.0a).
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
-
-> Status: in development. Follow the progress in the [issues](https://github.com/gboulvin/gladys-x-twitter/issues).
 
 ## Install
 

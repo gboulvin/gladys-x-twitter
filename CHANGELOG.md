@@ -12,6 +12,13 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the X (Twitter) integration, created from the Gladys JavaScript template.
+- Scene action **Publish a post on X** (text, optional image from an https URL) and **Delete a post on X**, through the X API v2 with OAuth 1.0a.
+- Scene trigger **X credentials rejected**, and a dashboard widget showing the connection, the account and the last post.
+- **Test the connection** button in the Configuration screen.
+- Descriptions and texts in English, French, German and Spanish; cover image.
+
+### Removed
+
+- The template's demo devices, weather provider, and their scene entries, tests and documentation.
 
 [Unreleased]: https://github.com/gboulvin/gladys-x-twitter/commits/main

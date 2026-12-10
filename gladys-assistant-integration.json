@@ -4,176 +4,264 @@
   "name": "X (Twitter)",
   "description": {
     "en": "Publish X posts from scenes (text and images)",
-    "fr": "Intégration X (Twitter) pour Gladys Assistant.",
-    "de": "X (Twitter)-Integration für Gladys Assistant.",
-    "es": "Integración de X (Twitter) para Gladys Assistant."
+    "fr": "Publiez des posts X depuis vos scènes (texte et images)",
+    "de": "Veröffentlichen Sie X-Posts aus Szenen (Text und Bilder)",
+    "es": "Publique posts en X desde sus escenas (texto e imágenes)"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-x-twitter:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-x-twitter/main/cover.png",
   "categories": ["notifications"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "X developer app",
+        "fr": "App développeur X",
+        "de": "X-Entwickler-App",
+        "es": "App de desarrollador de X"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Create an app on the X developer portal, give it Read and write permission, then generate the API key, API secret, access token and access token secret of your own account.",
+        "fr": "Créez une app sur le portail développeur X, donnez-lui la permission Lecture et écriture, puis générez la clé d'API, son secret, le jeton d'accès et son secret pour votre compte.",
+        "de": "Erstellen Sie im X-Entwicklerportal eine App mit Lese- und Schreibrechten und erzeugen Sie API-Schlüssel, API-Geheimnis, Zugriffstoken und Token-Geheimnis Ihres Kontos.",
+        "es": "Cree una app en el portal de desarrolladores de X con permiso de lectura y escritura y genere la clave de API, su secreto, el token de acceso y su secreto de su cuenta."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://developer.x.com/en/portal/dashboard",
+          "label": {
+            "en": "X developer portal",
+            "fr": "Portail développeur X",
+            "de": "X-Entwicklerportal",
+            "es": "Portal de desarrolladores de X"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_key",
+      "type": "secret",
+      "label": {
+        "en": "API key",
+        "fr": "Clé d'API",
+        "de": "API-Schlüssel",
+        "es": "Clave de API"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "api_secret",
+      "type": "secret",
+      "label": {
+        "en": "API key secret",
+        "fr": "Secret de la clé d'API",
+        "de": "API-Geheimnis",
+        "es": "Secreto de la clave de API"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "access_token",
+      "type": "secret",
+      "label": {
+        "en": "Access token",
+        "fr": "Jeton d'accès",
+        "de": "Zugriffstoken",
+        "es": "Token de acceso"
+      },
+      "required": true
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "access_token_secret",
+      "type": "secret",
+      "label": {
+        "en": "Access token secret",
+        "fr": "Secret du jeton d'accès",
+        "de": "Token-Geheimnis",
+        "es": "Secreto del token de acceso"
       },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "required": true
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "credentials_rejected",
+      "label": {
+        "en": "X credentials rejected",
+        "fr": "Identifiants X refusés",
+        "de": "X-Zugangsdaten abgelehnt",
+        "es": "Credenciales de X rechazadas"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
+      "description": {
+        "en": "X refused the credentials (expired, revoked or missing write permission).",
+        "fr": "X a refusé les identifiants (expirés, révoqués ou sans permission d'écriture).",
+        "de": "X hat die Zugangsdaten abgelehnt (abgelaufen, widerrufen oder ohne Schreibrecht).",
+        "es": "X rechazó las credenciales (caducadas, revocadas o sin permiso de escritura)."
+      },
       "variables": [
         {
-          "key": "target",
+          "key": "reason",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Reason",
+            "fr": "Motif",
+            "de": "Grund",
+            "es": "Motivo"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "publish_post",
+      "label": {
+        "en": "Publish a post on X",
+        "fr": "Publier un post sur X",
+        "de": "Post auf X veröffentlichen",
+        "es": "Publicar un post en X"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Publish a text post, with an optional image downloaded from an https URL.",
+        "fr": "Publie un post texte, avec une image facultative téléchargée depuis une URL https.",
+        "de": "Veröffentlicht einen Textpost, optional mit einem Bild von einer https-URL.",
+        "es": "Publica un post de texto, con una imagen opcional descargada de una URL https."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Text",
+            "fr": "Texte",
+            "de": "Text",
+            "es": "Texto"
+          },
+          "placeholder": {
+            "en": "e.g. Hello from my home!",
+            "fr": "ex. Bonjour depuis ma maison !",
+            "de": "z. B. Hallo von zu Hause!",
+            "es": "p. ej. ¡Hola desde mi casa!"
+          },
+          "required": true
+        },
+        {
+          "key": "image_url",
+          "type": "string",
+          "label": {
+            "en": "Image URL (optional)",
+            "fr": "URL de l'image (facultatif)",
+            "de": "Bild-URL (optional)",
+            "es": "URL de la imagen (opcional)"
+          },
+          "placeholder": {
+            "en": "https://example.com/photo.jpg",
+            "fr": "https://exemple.com/photo.jpg",
+            "de": "https://beispiel.de/foto.jpg",
+            "es": "https://ejemplo.com/foto.jpg"
+          },
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "key": "post_id",
+          "type": "string",
+          "label": {
+            "en": "Post id",
+            "fr": "Identifiant du post",
+            "de": "Post-ID",
+            "es": "ID del post"
+          }
+        },
+        {
+          "key": "post_url",
+          "type": "string",
+          "label": {
+            "en": "Post URL",
+            "fr": "URL du post",
+            "de": "Post-URL",
+            "es": "URL del post"
+          }
+        }
+      ]
+    },
+    {
+      "key": "delete_post",
+      "label": {
+        "en": "Delete a post on X",
+        "fr": "Supprimer un post sur X",
+        "de": "Post auf X löschen",
+        "es": "Eliminar un post en X"
+      },
+      "description": {
+        "en": "Delete one of your posts from its id (for instance the output of a publish action).",
+        "fr": "Supprime l'un de vos posts à partir de son identifiant (ex. la sortie d'une publication).",
+        "de": "Löscht einen Ihrer Posts anhand seiner ID (z. B. die Ausgabe einer Veröffentlichung).",
+        "es": "Elimina uno de sus posts a partir de su ID (p. ej. la salida de una publicación)."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "post_id",
+          "type": "string",
+          "label": {
+            "en": "Post id",
+            "fr": "Identifiant du post",
+            "de": "Post-ID",
+            "es": "ID del post"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "deleted",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Deleted",
+            "fr": "Supprimé",
+            "de": "Gelöscht",
+            "es": "Eliminado"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "x_status",
+      "label": {
+        "en": "X (Twitter)",
+        "fr": "X (Twitter)",
+        "de": "X (Twitter)",
+        "es": "X (Twitter)"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Connection state, account and last post published from a scene.",
+        "fr": "État de la connexion, compte et dernier post publié depuis une scène.",
+        "de": "Verbindungsstatus, Konto und letzter aus einer Szene veröffentlichter Post.",
+        "es": "Estado de la conexión, cuenta y último post publicado desde una escena."
+      },
+      "icon": "send",
+      "action_timeout_seconds": 30
     }
   ]
 }

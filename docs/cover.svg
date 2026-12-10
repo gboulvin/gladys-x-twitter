@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <rect width="800" height="534" fill="#0f1419"/>
+  <circle cx="400" cy="210" r="120" fill="#1d9bf0" opacity="0.15"/>
+  <path d="M310 120 L400 215 L490 120 H530 L420 238 L540 360 H500 L400 255 L300 360 H260 L380 232 L270 120 Z" fill="#ffffff"/>
+  <path d="M590 70 L690 70 L690 130 L640 130 L612 160 L612 130 L590 130 Z" fill="#1d9bf0"/>
+  <circle cx="618" cy="100" r="6" fill="#fff"/><circle cx="640" cy="100" r="6" fill="#fff"/><circle cx="662" cy="100" r="6" fill="#fff"/>
+  <text x="400" y="440" font-family="Helvetica, Arial, sans-serif" font-size="72" font-weight="700" fill="#ffffff" text-anchor="middle">X (Twitter)</text>
+  <text x="400" y="490" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#1d9bf0" text-anchor="middle">Gladys Assistant</text>
+</svg>
