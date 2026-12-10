@@ -1,93 +1,95 @@
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
-import { normalizeConfig } from '../src/config.js';
+import { resetState, state } from '../src/state.js';
+import { CONFIG, fakeFetch } from './helpers.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
-const config = normalizeConfig();
+const outputKeys = (key) =>
+  manifest.scene_actions.find((a) => a.key === key).outputs.map((o) => o.key);
 
-const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
-const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
+beforeEach(resetState);
 
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
-
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
-  }
+test('publish_post publishes a text post and returns the declared outputs', async () => {
+  const fetchImpl = fakeFetch({
+    'POST https://api.x.com/2/tweets': { status: 201, body: { data: { id: '123' } } },
+  });
+  const outputs = await SCENE_ACTIONS.publish_post(createFakeGladys(), {
+    fields: { text: ' Hello ' },
+    config: CONFIG,
+    fetchImpl,
+  });
+  assert.deepEqual(outputs, { post_id: '123', post_url: 'https://x.com/i/status/123' });
+  assert.deepEqual(Object.keys(outputs), outputKeys('publish_post'));
+  assert.deepEqual(JSON.parse(fetchImpl.calls[0].init.body), { text: 'Hello' });
+  assert.equal(state.lastPost.id, '123');
 });
 
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
-  }
-  const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
-  const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
-  for (const [key, value] of Object.entries(data)) {
-    assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
-  }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
+test('publish_post uploads the image first and attaches its media id', async () => {
+  const fetchImpl = fakeFetch({
+    'GET https://img.test/a.jpg': {
+      body: new Uint8Array([1, 2]),
+      headers: { 'content-type': 'image/jpeg' },
+    },
+    'POST https://api.x.com/2/media/upload': { body: { data: { id: '99' } } },
+    'POST https://api.x.com/2/tweets': { status: 201, body: { data: { id: '5' } } },
+  });
+  await SCENE_ACTIONS.publish_post(createFakeGladys(), {
+    fields: { text: 'photo', image_url: 'https://img.test/a.jpg' },
+    config: CONFIG,
+    fetchImpl,
+  });
+  assert.deepEqual(
+    fetchImpl.calls.map((c) => c.method + ' ' + c.url),
+    [
+      'GET https://img.test/a.jpg',
+      'POST https://api.x.com/2/media/upload',
+      'POST https://api.x.com/2/tweets',
+    ],
   );
+  assert.deepEqual(JSON.parse(fetchImpl.calls[2].init.body).media, { media_ids: ['99'] });
 });
 
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
+test('publish_post fails without credentials or text, before any request', async () => {
+  const fetchImpl = fakeFetch({});
   const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
-  }
+  await assert.rejects(
+    SCENE_ACTIONS.publish_post(gladys, {
+      fields: { text: 'x' },
+      config: { ...CONFIG, api_key: '' },
+      fetchImpl,
+    }),
+    /credentials/,
+  );
+  await assert.rejects(
+    SCENE_ACTIONS.publish_post(gladys, { fields: { text: '  ' }, config: CONFIG, fetchImpl }),
+    /empty/,
+  );
+  assert.equal(fetchImpl.calls.length, 0);
 });
 
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
-    config,
+test('delete_post deletes by id and clears the remembered last post', async () => {
+  state.lastPost = { id: '77', at: new Date().toISOString() };
+  const fetchImpl = fakeFetch({
+    'DELETE https://api.x.com/2/tweets/77': { body: { data: { deleted: true } } },
   });
-  assert.deepEqual(outputs, { signalled: false });
+  const outputs = await SCENE_ACTIONS.delete_post(createFakeGladys(), {
+    fields: { post_id: '77' },
+    config: CONFIG,
+    fetchImpl,
+  });
+  assert.deepEqual(outputs, { deleted: true });
+  assert.equal(state.lastPost, null);
+  await assert.rejects(
+    SCENE_ACTIONS.delete_post(createFakeGladys(), {
+      fields: { post_id: '../x' },
+      config: CONFIG,
+      fetchImpl,
+    }),
+    /number/,
+  );
 });
