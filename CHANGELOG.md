@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
 ### Added
 
 - Scene action **Publish a post on X** (text, optional image from an https URL) and **Delete a post on X**, through the X API v2 with OAuth 1.0a.
@@ -21,4 +23,5 @@ the notes of the version's GitHub Release.
 
 - The template's demo devices, weather provider, and their scene entries, tests and documentation.
 
-[Unreleased]: https://github.com/gboulvin/gladys-x-twitter/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-x-twitter/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-x-twitter/releases/tag/v1.1.0
